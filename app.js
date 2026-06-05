@@ -8,8 +8,13 @@ const cron = require("node-cron");
 let mqChannel = null;
 const parser = new xml2js.Parser({ explicitArray: false, trim: true });
 
+const dotenv = require("dotenv");
+dotenv.config();
 const PORT = process.env.PORT || 2400;
 const QUEUE_NAME = process.env.QUEUE_NAME;
+const MONGODB_URI = process.env.MONGODB_URI;
+const DBNAME = process.env.DBNAME || "elcamino_rx_bridge";
+const RABBITMQ_URI = process.env.RABBITMQ_URI;
 
 // ==========================================
 // DB Schema
@@ -217,12 +222,10 @@ function startScheduler() {
 // ==========================================
 (async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI, {
-      dbName: process.env.DBNAME || "elcamino_rx_bridge",
-    });
+    await mongoose.connect(MONGODB_URI, { dbName: DBNAME });
     console.log("MongoDB Connected");
 
-    const connection = await amqp.connect(process.env.RABBITMQ_URI);
+    const connection = await amqp.connect(RABBITMQ_URI);
     connection.on("error", (err) => {
       console.error("RabbitMQ Connection Error: ", err);
       process.exit(1);
