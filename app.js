@@ -11,7 +11,9 @@ const parser = new xml2js.Parser({ explicitArray: false, trim: true });
 const dotenv = require("dotenv");
 dotenv.config();
 const PORT = process.env.PORT || 2400;
-const QUEUE_NAME = process.env.QUEUE_NAME;
+const QUEUE_NAME = "drx_automation";
+const DL_EXCHANGE = "backend_dlx_ex";
+const DL_ROUTING = "backend_dlq";
 const MONGODB_URI = process.env.MONGODB_URI;
 const DBNAME = process.env.DBNAME || "elcamino_rx_bridge";
 const RABBITMQ_URI = process.env.RABBITMQ_URI;
@@ -231,7 +233,13 @@ function startScheduler() {
       process.exit(1);
     });
     mqChannel = await connection.createConfirmChannel();
-    await mqChannel.assertQueue(QUEUE_NAME, { durable: true });
+    await mqChannel.assertQueue(QUEUE_NAME, {
+      durable: true,
+      arguments: {
+        "x-dead-letter-exchange": DL_EXCHANGE,
+        "x-dead-letter-routing-key": DL_ROUTING,
+      },
+    });
     console.log("RabbitMQ Connected");
 
     server.listen(PORT, "0.0.0.0", () =>
